@@ -1,0 +1,78 @@
+---
+title: "Qubit™ dsDNA HS Assay Kit"
+subtitle: "Quick Start Protocol • High Sensitivity Assay"
+format:
+  html:
+    theme: cosmo
+    toc: false
+    embed-resources: true
+    page-layout: article
+    css: styles.css
+---
+
+::: {.callout-warning icon=true}
+## CRITICAL REQUIREMENT: Light Protection & Storage
+Keep the working solution, standards & samples stored inside the **blue box** to protect from light exposure. 
+Prepare all assays in thin-wall 0.5-mL Qubit assay tubes.
+:::
+
+## 1. Reagent & Working Solution Preparation
+
+::: {.step-box}
+### Step 1: Prepare Qubit™ Working Solution
+Dilute the **Qubit™ dsDNA HS Reagent 1:200** in **Qubit™ dsDNA HS Buffer** in a clean 1.5 ml or 5 ml tube.
+
+*Calculation:* Multiply the number of tubes (Standards + Samples + 1) by 200 µL to determine total volume needed.
+
+* **Working Solution per tube:** 199 µL Buffer + 1 µL Reagent.
+* **Defrost check:** Check if Qubit dsDNA HS Reagent is partially frozen. If yes, close lid and hold tube in gloved hand until the reagent is defrosted, then mix by inverting a few times. 
+* **Storage:** Immediately place the working solution stock in a **blue box** to protect from light.
+:::
+
+| Number of Samples ($n$) | Standard Tubes | Extra Excess | Total Tubes to Prepare | Qubit Buffer (199 µL / tube) | dsDNA HS Reagent (1 µL / tube) | Total Working Solution |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **2 samples** | 2 | 1 extra | **5 tubes** | 995 µL | 5 µL | **1,000 µL (1.0 mL)** |
+| **4 samples** | 2 | 1 extra | **7 tubes** | 1,393 µL | 7 µL | **1,400 µL (1.4 mL)** |
+| **6 samples** | 2 | 1 extra | **9 tubes** | 1,791 µL | 9 µL | **1,800 µL (1.8 mL)** |
+| **8 samples** | 2 | 1 extra | **11 tubes** | 2,189 µL | 11 µL | **2,200 µL (2.2 mL)** |
+| **10 samples** | 2 | 1 extra | **13 tubes** | 2,587 µL | 13 µL | **2,600 µL (2.6 mL)** |
+
+> **Note:** Make sure you choose a tube which is large enough for the whole volume of Working Solution. 
+
+## 2. Reaction Setup & Pipetting Volumes
+
+::: {.step-box}
+### Step 2: Mix and Incubate
+* Label **lids** of the qubit tubes for each standard and sample
+* Add Working Solution and sample/standard DNA to each Qubit assay tube (see table below)
+* Vortex all tubes for 2–3 seconds to thoroughly mix.
+* Incubate tubes at **room temperature for 2 minutes** inside the **blue box**.
+:::
+
+| Component | Standard Tubes (S1 & S2) | Extracted DNA Sample Tubes |
+|:---|:---:|:---:|
+| **Qubit™ Working Solution** | 190 µL | 198 µL |
+| **Standard DNA (Standard #1 & #2)** | **10 µL** | — |
+| **User Sample DNA** | — | **2 µL** |
+| **Total Volume per Tube** | **200 µL** | **200 µL** |
+
+: Quick Setup Volumes {.striped .hover}
+
+## 3. Step-by-Step Assay Workflow
+
+::: {.step-box}
+### Step 3: Read results on Qubit Fluorometer
+* Select **dsDNA High Sensitivity** on the Qubit Fluorometer.
+* Press **Read Standards**.
+* Insert Standard #1 (0 ng/µL), close lid, press **Read**.
+* Insert Standard #2 (10 ng/µL), close lid, press **Read**.
+* Select **2 µL** as the sample volume and **ng/µL** as the concentration unit
+* Press **Read Samples**.
+* Insert sample tube, close lid, and press **Read Sample**.
+:::
+
+## 4. Technical Tips & Best Practices
+
+* **Tube Selection:** Use clear 0.5-mL thin-wall PCR tubes (e.g., Qubit™ assay tubes). Do not write on the side walls of the tubes in the light path.
+* **Temperature Control:** Ensure all reagents, standards, and samples are at room temperature before pipetting. Do not hold tubes in warm hands for prolonged periods.
+* **Vortexing:** Avoid generating bubbles in the tube solution, as air bubbles significantly distort fluorescence readings.

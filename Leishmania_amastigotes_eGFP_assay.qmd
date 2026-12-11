@@ -1,0 +1,802 @@
+---
+title: "Leishmania drug assay with eGFP cell line"
+format:
+  html:
+    mermaid:
+      theme: forest
+---
+
+## Timeline 
+
+You will need stationary phase (Day 5-7) culture of <i>Leishmania</i> eGFP expressing cells. If starting the THP-1 cell assay on a Wednesday, you'll want to make a culture of ~ $2 \times 10^5$ cells of eGFP expressing cells the Friday before. 
+
+See timeline below: 
+
+```{mermaid}
+%%| label: fig-assay-timeline
+%%| fig-cap: "Weekly Schedule for Intracellular Leishmania Amastigote Assay"
+timeline
+    title Intracellular Amastigote Screening Timeline
+    section Week 1
+        Friday : Set up stationary eGFP flask
+    section Week 2
+        Wednesday : Step 1 - Differentiate THP-1 cells into macrophages
+        Thursday : Step 2 - Infect macrophages with Leishmania
+        Friday :  Step 3 - Add drug compounds (72h)
+    section Week 3
+        Monday : Read result on fluorescent plate reader
+```
+
+{{< pagebreak >}}
+
+## 96-well Plate Layout
+
+This is the layout for a full plate, which will allow for testing of a positive control and two test compounds. 
+
+All drug concentrations and controls will be run **in triplicate** as there is always a little bit of variability from well to well. 
+
+```{python}
+#| echo: false
+#| label: fig-plate-layout
+#| fig-cap: "96-well plate map showing controls and treatment columns."
+
+from itertools import product
+from plotly_plate import Plate
+import pandas as pd
+
+
+# 1. Define a professional, soft pastel color palette using hex codes
+COLORS = {
+    "blank": "#E0E0E0",  # Light gray
+    "edge": "#D1E7DD",   # Muted green for edge controls
+    "live": "#CFF4FC",   # Light blue
+    "dmso": "#B6D4FE",   # Slightly darker blue for DMSO distinction
+    "ampb": "#F8D7DA",   # Soft pink
+    "drug1": "#E2D9F3",  # Soft purple
+    "drug2": "#FFE5D0",  # Soft peach
+}
+
+well_dict = {}
+
+# 2. Set up Plate Borders (Columns 1 & 12 as Blank, Rows A & H inner wells as Edge)
+for row in "BCDEFG":
+    well_dict[f"{row}1"] = {"color": COLORS["blank"], "text": "Blank"}
+    well_dict[f"{row}12"] = {"color": COLORS["blank"], "text": "Blank"}
+
+for col in range(1, 13):
+    well_dict[f"A{col}"] = {"color": COLORS["edge"], "text": "Edge"}
+    well_dict[f"H{col}"] = {"color": COLORS["edge"], "text": "Edge"}
+
+# 3. Controls (Column 2)
+for row in "BCD":
+    well_dict[f"{row}2"] = {"color": COLORS["live"], "text": "Live"}
+for row in "EFG":
+    well_dict[f"{row}2"] = {"color": COLORS["dmso"], "text": "DMSO"}
+
+# 4. Treatments (Columns 3 to 11) mapped cleanly using a data-driven approach
+treatments = [
+    (range(3, 6), COLORS["ampb"], "AmpB"),
+    (range(6, 9), COLORS["drug1"], "Drug1"),
+    (range(9, 12), COLORS["drug2"], "Drug2"),
+]
+
+for col_range, color, label in treatments:
+    for row, col in product("BCDEFG", col_range):
+        well_dict[f"{row}{col}"] = {"color": color, "text": label}
+
+# Generate and display the plot
+plate = Plate.from_dict(well_dict, n_rows=8, n_columns=12)
+fig = plate.plot()
+
+# Change label text size
+fig.update_traces(
+    textfont=dict(size=8)
+)
+
+# Optional: polish layout sizing so it fits neatly in a protocol page
+fig.update_layout(
+    width=800,
+    height=500,
+    margin=dict(l=20, r=20, t=40, b=20),
+)
+
+fig.show()
+```
+```{python}
+#| echo: false
+#| label: table-plate-layout
+#| fig-cap: "Table of explanations of plate layout"
+
+# Table of legends 
+
+legend_data = [
+    ("Edge", "Evaporation barrier", 'Outer perimeter wells evaporate fastest ("edge effect"), which impairs cell growth. Filled with media to buffer internal wells and excluded from analysis.', COLORS["edge"]),
+    ("Blank", "Background control", "Media-only wells used to measure baseline background fluorescence of the media.", COLORS["blank"]),
+    ("Live", "Growth control", "Untreated cells in media; measures maximum uninhibited cell growth in the absence of drug or vehicle.", COLORS["live"]),
+    ("DMSO", "Vehicle control (Negative)", "Cells treated with matching DMSO concentration to confirm the solvent itself does not affect cell viability.", COLORS["dmso"]),
+    ("AmpB", "Positive control", "Amphotericin B (highly potent antifungal); confirms expected cell killing and validates that the assay is working.", COLORS["ampb"]),
+    ("Drug 1", "Test", "Test compound 1.", COLORS["drug1"]),
+    ("Drug 2", "Test", "Test compound 2.", COLORS["drug2"]),
+]
+
+df = pd.DataFrame(legend_data, columns=["Label", "Type", "Explanation", "Color"])
+
+def highlight_row(row):
+    return [f"background-color: {row['Color']}; color: #000;" for _ in row]
+
+(
+    df.style
+    .apply(highlight_row, axis=1)
+    .hide(axis="index")
+    .hide(subset=["Color"], axis="columns")
+    .set_properties(**{"text-align": "left", "padding": "8px"})
+    .set_table_styles([{"selector": "th", "props": [("text-align", "left"), ("padding", "8px")]}])
+)
+```
+{{< pagebreak >}}
+
+### Step 1.1 – Add media to edge wells with a multi-channel pipette
+
+Step 1 is to add RPMI media to the edge wells, to minimise evaporation in the rest of the plate. 
+We need:
+
+> 50 µL media in the first and last row, and first and last column
+
+1. Add 2 mL of media to a reservior 
+2. Set a multiwell pipette to 50 µL and pick up 8 tips 
+3. Transfer 50 µL media from the reserviour to columns A and column H 
+4. Transfer 50 µL media to row 2-9 in columns A and H 
+5. Use a P200 pipette to transfer 50 µL to the remaining 4 wells (A10, A11, H10, H11)
+
+
+```{python}
+#| echo: false
+#| label: media-plate-layout
+#| fig-cap: "Step 1: Add media to the wells using multiwell pipette"
+
+from itertools import product
+from plotly_plate import Plate
+import pandas as pd
+
+
+# 1. Define a professional, soft pastel color palette using hex codes
+COLORS = {
+    "blank": "#E0E0E0",  # Light gray
+    "edge": "#D1E7DD",   # Muted green for edge controls
+    "live": "#CFF4FC",   # Light blue
+    "dmso": "#B6D4FE",   # Slightly darker blue for DMSO distinction
+    "ampb": "#F8D7DA",   # Soft pink
+    "drug1": "#E2D9F3",  # Soft purple
+    "drug2": "#FFE5D0",  # Soft peach
+}
+
+well_dict = {}
+
+# 2. Set up Plate Borders (Columns 1 & 12 as Blank, Rows A & H inner wells as Edge)
+for row in "ABCDEFGH":
+    well_dict[f"{row}1"] = {"color": COLORS["drug2"], "text": "50 µL"}
+    well_dict[f"{row}12"] = {"color": COLORS["drug2"], "text": "50 µL"}
+    
+for row in "AH":
+    for col in range(2, 12):
+        well_dict[f"{row}{col}"] = {"color": COLORS["drug2"], "text": "50 µL"}
+
+# Generate and display the plot
+plate = Plate.from_dict(well_dict, n_rows=8, n_columns=12)
+fig = plate.plot()
+
+# Change label text size
+fig.update_traces(
+    textfont=dict(size=8)
+)
+
+# Optional: polish layout sizing so it fits neatly in a protocol page
+fig.update_layout(
+    width=800,
+    height=500,
+    margin=dict(l=20, r=20, t=40, b=20)
+)
+
+fig.show()
+```
+{{< pagebreak >}}
+
+### Step 1.2 – Differentiate and Seed THP-1 cells 
+
+Step 1 is to use 4α-phorbol 12-myristate 13-acetate (PMA) to differentiate THP-1 cells into macrophages. 
+
+THP-1 cells are suspension cells, so are found throughout the liquid media. Macrophages are adherent cells, so they stick to the bottom of the 96-well plate. 
+
+**Dilute PMA to working stock** 
+
+PMA is in a stock of 1 mg/ml (1,000 ng/µl). This is far too concentrated, so we need to make an intermediate _working stock_. 
+
+1. Make a working stock of **100 ng/µl** PMA (1:10 dilution):
+   * Add **50 µl** of 1 mg/ml PMA to **450 µl** of DMSO (total volume = 1,000 µl).
+   
+     _Keep PMA protected from light_
+
+**Prepare THP-1 cells** 
+
+2. Count THP-1 cells. 
+
+3. In a sterile 50 ml tube, make up **4 ml** of THP-1 cells at a density of $5 \times 10^5$ cells/ml
+
+4. Add PMA to reach a final concentration of **50 ng/ml**
+   * Add **2 µl** of the **100 ng/µl** PMA working stock.
+
+5. Gently invert the tubes 4-5 times to ensure the PMA and cells are mixed 
+
+**Seed the 96-well plate** 
+
+6. Pour the cells from the 50 ml tube into a sterile reservoir.
+
+7. Dispense **50 µl** of cells into rows B–G, columns 2–11 
+
+8. Incubate the cells for 24 hours 
+
+```{python}
+#| echo: false
+#| label: thp1-plus-pma
+#| fig-cap: "Step 1: Differentiate THP-1 cells to macrophages"
+
+from itertools import product
+from plotly_plate import Plate
+import pandas as pd
+
+
+# 1. Define a professional, soft pastel color palette using hex codes
+COLORS = {
+    "blank": "#E0E0E0",  # Light gray
+    "edge": "#D1E7DD",   # Muted green for edge controls
+    "live": "#CFF4FC",   # Light blue
+    "dmso": "#B6D4FE",   # Slightly darker blue for DMSO distinction
+    "ampb": "#F8D7DA",   # Soft pink
+    "drug1": "#E2D9F3",  # Soft purple
+    "drug2": "#FFE5D0",  # Soft peach
+}
+
+well_dict = {}
+
+for col in range(2, 12):
+    for row in "BCDEFG":
+        well_dict[f"{row}{col}"] = {"color": COLORS["live"], "text": "THP-1"}
+
+# Generate and display the plot
+plate = Plate.from_dict(well_dict, n_rows=8, n_columns=12)
+fig = plate.plot()
+
+# Change label text size
+fig.update_traces(
+    textfont=dict(size=8)
+)
+
+# Optional: polish layout sizing so it fits neatly in a protocol page
+fig.update_layout(
+    width=800,
+    height=500,
+    margin=dict(l=20, r=20, t=40, b=20)
+)
+
+fig.show()
+```
+{{< pagebreak >}}
+
+### Step 2 – Infect with stationary phase eGFP-expressing <i>Leishmania</i> cells
+
+First, check your THP-1 cells are differentiated into macrophages - they should be spread out in one layer in the bottom of the well plate and attached to the bottom. They will be less round (some will be elongated) or in suspension. 
+
+If you focus up and down, you'll find they're all in one layer (on the bottom of the plate).
+
+Next, check your <i>Leishmania</i> cells. They should be very crowded and overgrown but still motile - growing to stationary phase allows them to differentiate into _metacyclic promastigotes_ which are capable of infecting macrophages. 
+
+If both of the above look okay, then proceed with the infection: 
+
+1. Count the _Leishmania_ cells, using a 10x dilution to ensure an accurate count
+
+2. Calculate how many cells you would need for $5 \times 10^6$ cells/ml in 4 ml
+   _For $1 \times 10^7$ cells/ml, you would need 2 ml of cells ($2 \times 10^7$ cells total)
+
+3. Collect the cells and spin at 1400 xg for 5 minutes in 1.5 ml eppendorf tubes. 
+
+   _Make sure the centrifuge is **balanced**: put an equal amount in 2 x 1.5 ml tubes and put them at either side of the microcentrifuge_
+
+4. Remove the supernatent and resuspend the pellets in 4 ml of **RPMI-1640** media
+
+5. Fill a reservoir with sterile PBS (room temperature)
+
+6. With a multiwell pipette, remove the media from the cells in wells B-G, 2-11 and wash 2-3 times with PBS 
+   _This is to remove the PMA_ 
+
+7. Add the _Leishmania_ cells to the reservoir, and dispense 50 µl into each of the wells 
+
+8. Place into the 37 degree incubator for 4 hours 
+
+9. Remove the media, wash twice with sterile PBS and replace with 50 µl RPMI-1640 media 
+
+10. Return to the incubator overnight
+
+```{python}
+#| echo: false
+#| label: macrophage-infection
+#| fig-cap: "Step 2: Infect macrophages with Leishmania"
+
+from itertools import product
+from plotly_plate import Plate
+import pandas as pd
+
+
+# 1. Define a professional, soft pastel color palette using hex codes
+COLORS = {
+    "blank": "#E0E0E0",  # Light gray
+    "edge": "#D1E7DD",   # Muted green for edge controls
+    "live": "#CFF4FC",   # Light blue
+    "dmso": "#B6D4FE",   # Slightly darker blue for DMSO distinction
+    "ampb": "#F8D7DA",   # Soft pink
+    "drug1": "#E2D9F3",  # Soft purple
+    "drug2": "#FFE5D0",  # Soft peach
+}
+
+well_dict = {}
+
+for col in range(2, 12):
+    for row in "BCDEFG":
+        well_dict[f"{row}{col}"] = {"color": COLORS["ampb"], "text": "Infected"}
+
+# Generate and display the plot
+plate = Plate.from_dict(well_dict, n_rows=8, n_columns=12)
+fig = plate.plot()
+
+# Change label text size
+fig.update_traces(
+    textfont=dict(size=8)
+)
+
+# Optional: polish layout sizing so it fits neatly in a protocol page
+fig.update_layout(
+    width=800,
+    height=500,
+    margin=dict(l=20, r=20, t=40, b=20)
+)
+
+fig.show()
+```
+
+{{< pagebreak >}}
+
+### Step 3 – Add drug compounds and incubate for 72 hours
+
+Using a clear plastic plate, set up your drug compounds at 2x the final desired concentration, using serial dilutions as in the promastigote assay. Add 50 ul of media to column 2. 
+
+### Step 3.1 - Add media to clear plate
+
+Step 1 is to add 50 µL of RPMI-1640 media to wells B-G, 1-11 **in a clear plate** 
+
+We're going to use a **clear plate** to make up our drug concentrations, and then transfer these into a black plate containing our infected macrophages. (The clear plates are much cheaper than the black plates!)
+
+**For a full plate**
+  
+1. Add 4 mL of media to a reservior 
+2. Set a multiwell pipette to 50 µL and pick up 6 tips 
+3. Transfer 50 µL media from the reserviour to rows (2-11) and columns (B-G)
+
+```{python}
+#| echo: false
+#| label: media-plate-layout2
+#| fig-cap: "Step 1: Add media to the wells using multiwell pipette"
+
+from itertools import product
+from plotly_plate import Plate
+import pandas as pd
+
+
+# 1. Define a professional, soft pastel color palette using hex codes
+COLORS = {
+    "blank": "#E0E0E0",  # Light gray
+    "edge": "#D1E7DD",   # Muted green for edge controls
+    "live": "#CFF4FC",   # Light blue
+    "dmso": "#B6D4FE",   # Slightly darker blue for DMSO distinction
+    "ampb": "#F8D7DA",   # Soft pink
+    "drug1": "#E2D9F3",  # Soft purple
+    "drug2": "#FFE5D0",  # Soft peach
+}
+
+well_dict = {}
+
+# 2. Set up Plate Borders (Columns 1 & 12 as Blank, Rows A & H inner wells as Edge)
+for row in "BCDEFG":
+    for col in range(2, 12):
+        well_dict[f"{row}{col}"] = {"color": COLORS["drug2"], "text": "50 µL"}
+
+# Generate and display the plot
+plate = Plate.from_dict(well_dict, n_rows=8, n_columns=12)
+fig = plate.plot()
+
+# Change label text size
+fig.update_traces(
+    textfont=dict(size=8)
+)
+
+# Optional: polish layout sizing so it fits neatly in a protocol page
+fig.update_layout(
+    width=800,
+    height=500,
+    margin=dict(l=20, r=20, t=40, b=20)
+)
+
+fig.show()
+```
+{{< pagebreak >}}
+
+### Step 3.2 – Preparing Working Stocks and Adding to Row B
+
+For row B, add $50\ \mu\text{L}$ of media containing **2x** the desired highest drug concentration ($200\ \mu\text{M}$). Ensure the concentration of DMSO is **at most $0.4\%$** (resulting in a final well concentration of $\le 0.1\%$ to $0.2\%$).
+
+#### Amphotericin B - positive control 
+
+Amphotericin B is very potent, so to get a good serial dilution we are aiming for $5.0\ \mu\text{M}$ as the highest concentration. The $250\ \mu\text{g/mL}$ ($270.5\ \mu\text{M}$) master stock is dissolved in deionized water without DMSO.
+
+1. **Prepare Working Stock ($10.0\ \mu\text{M}$):**
+   * Add **$18.5\ \mu\text{L}$** of the $250\ \mu\text{g/mL}$ ($270.5\ \mu\text{M}$) AmpB master stock to **$481.5\ \mu\text{L}$** of media 
+
+2. **Add to Row B ($5.0\ \mu\text{M}$ Top Well):**
+   * Transfer **$50\ \mu\text{L}$** of the $10.0\ \mu\text{M}$ working stock into the AmpB wells in **Row B** (Columns 3–5, already containing $50\ \mu\text{L}$ of media/cells) to achieve a final top concentration of **$5.0\ \mu\text{M}$**. Mix gently by pipetting up and down.
+
+
+#### Test drugs 1 and 2
+
+As we don't know whether or not these compounds will be effective, we will aim for a maximum concentration of 100 µM. 
+
+1. **Make a working stock of $200\ \mu\text{M}$ in $500\ \mu\text{L}$ media:**
+   a. **From a $100\text{ mM}$ stock:** Add $1\ \mu\text{L}$ of drug to $499\ \mu\text{L}$ of media ($1:500$ dilution; $0.2\%$ DMSO).
+   b. **From a $50\text{ mM}$ stock:** Add $2\ \mu\text{L}$ of drug to $498\ \mu\text{L}$ of media ($1:250$ dilution; $0.4\%$ DMSO).
+
+2. **Add to Plate:** 
+   * Transfer $50\ \mu\text{L}$ of the $200\ \mu\text{M}$ working stock into the corresponding wells in row B (which already contain $50\ \mu\text{L}$ of media), achieving a final top-well concentration of **$100\ \mu\text{M}$**.
+
+```{python}
+#| echo: false
+#| label: load-maximum-drugs-in-plate
+#| fig-cap: "Add highest concentration of drugs to row B, to prepare for serial dilution"
+
+from itertools import product
+from plotly_plate import Plate
+import pandas as pd
+
+
+# 1. Define a professional, soft pastel color palette using hex codes
+COLORS = {
+    "blank": "#E0E0E0",  # Light gray
+    "edge": "#D1E7DD",   # Muted green for edge controls
+    "live": "#CFF4FC",   # Light blue
+    "dmso": "#B6D4FE",   # Slightly darker blue for DMSO distinction
+    "ampb": "#F8D7DA",   # Soft pink
+    "drug1": "#E2D9F3",  # Soft purple
+    "drug2": "#FFE5D0",  # Soft peach
+}
+
+well_dict = {}
+
+# 4. Treatments (Columns 3 to 11) mapped cleanly using a data-driven approach
+treatments = [
+    (range(3, 6), COLORS["ampb"], "AmpB"),
+    (range(6, 9), COLORS["drug1"], "Drug1"),
+    (range(9, 12), COLORS["drug2"], "Drug2"),
+]
+
+for col_range, color, label in treatments:
+    for col in col_range:
+        well_dict[f"B{col}"] = {"color": color, "text": label}
+
+# Generate and display the plot
+plate = Plate.from_dict(well_dict, n_rows=8, n_columns=12)
+fig = plate.plot()
+
+# Change label text size
+fig.update_traces(
+    textfont=dict(size=8)
+)
+
+# Optional: polish layout sizing so it fits neatly in a protocol page
+fig.update_layout(
+    width=800,
+    height=500,
+    margin=dict(l=20, r=20, t=40, b=20)
+)
+
+fig.show()
+```
+
+{{< pagebreak >}}
+
+### Step 3.3 – Serial Dilution Down the Plate (Rows B to G)
+
+Perform a **$1:2$ serial dilution** down the plate from Row B to Row G. Using **3 tips** on the multichannel pipette allows you to dilute all three replicate columns of a single drug simultaneously.
+
+1. **Set the multichannel pipette to $50\ \mu\text{L}$** and load **3 tips** (spaced to match your triplicate columns).
+2. **Dilute Amphotericin B (Columns 3–5):**
+   a. Place the 3 tips into **Row B (B3–B5)** and pipette up and down gently 4–5 times to mix the $100\ \mu\text{L}$ total volume.
+   b. Aspirate **$50\ \mu\text{L}$** from Row B and transfer it into **Row C (C3–C5)**. Pipette up and down 4–5 times to mix.
+   c. Repeat this $50\ \mu\text{L}$ transfer and mix down the plate: **Row C $\rightarrow$ Row D $\rightarrow$ Row E $\rightarrow$ Row F $\rightarrow$ Row G**. _Always pipette up and down 4-5 times to ensure the drug and media are appropriately mixed_
+   d. After mixing **Row G (G3–G5)**, aspirate **$50\ \mu\text{L}$** and **discard it** into the waste container so all wells contain an equal $50\ \mu\text{L}$ volume.
+   e. Eject and discard the 3 tips.
+3. **Dilute Drug 1 (Columns 6–8):** Load 3 fresh tips and repeat steps 2a–2e down Columns 6–8.
+4. **Dilute Drug 2 (Columns 9–11):** Load 3 fresh tips and repeat steps 2a–2e down Columns 9–11.
+
+> **Important:** Never cross into **Row H** (the bottom edge barrier) or **Column 2** (Live/DMSO controls), and always change tips between different drugs.
+
+> **Note:** All wells should now contain **50 µL** of drug at various concentrations - each row contains a 50% dilution of the previous row. 
+
+
+```{python}
+#| echo: false
+#| label: serial-dilution-plate-layout
+#| fig-cap: "Step 3: 1:2 serial dilution down Rows B to G using 3 tips per drug block, with final 50 µL discarded from Row G."
+
+from plotly_plate import Plate
+
+COLORS = {
+    "ampb": "#F8D7DA",   # Soft pink
+    "drug1": "#E2D9F3",  # Soft purple
+    "drug2": "#FFE5D0",  # Soft peach
+    "edge": "#D1E7DD",   # Muted green
+}
+
+well_dict = {}
+
+# Concentration steps for 1:2 serial dilution (Rows B -> G)
+ampb_concs = ["10 µM", "5 µM", "2.5 µM", "1.25 µM", "0.63 µM", "0.31 µM"]
+drug_concs = ["100 µM", "50 µM", "25 µM", "12.5 µM", "6.25 µM", "3.13 µM"]
+rows = ["B", "C", "D", "E", "F", "G"]
+
+# Populate treatment wells with their final diluted concentrations
+for r_idx, row in enumerate(rows):
+    for col in range(3, 6):
+        well_dict[f"{row}{col}"] = {"color": COLORS["ampb"], "text": ampb_concs[r_idx]}
+    for col in range(6, 9):
+        well_dict[f"{row}{col}"] = {"color": COLORS["drug1"], "text": drug_concs[r_idx]}
+    for col in range(9, 12):
+        well_dict[f"{row}{col}"] = {"color": COLORS["drug2"], "text": drug_concs[r_idx]}
+
+# # Mark Row H below treatments as do-not-touch edge barrier
+# for col in range(3, 12):
+#     well_dict[f"H{col}"] = {"color": COLORS["edge"], "text": "Edge"}
+
+plate = Plate.from_dict(well_dict, n_rows=8, n_columns=12)
+fig = plate.plot()
+
+# Group centers for the 3-column blocks
+group_centers = [
+    (3, "#A61C3C"),   # AmpB (Columns 3-5)
+    (6, "#4A235A"),   # Drug 1 (Columns 6-8)
+    (9, "#9C4A1A"),  # Drug 2 (Columns 9-11)
+]
+
+for x_center, arrow_color in group_centers:
+    # Draw downward transfer arrows from Row B (y=1) down to Row G (y=6)
+    for j in range (0, 3):
+        for y_start in range(1, 7):
+            fig.add_annotation(
+                x=x_center + j,
+                ay=y_start + 0.85,      # Arrow tip entering the lower well
+                ax=x_center + j,
+                y=y_start + 0.15,     # Arrow tail leaving the upper well
+                xref="x",
+                yref="y",
+                axref="x",
+                ayref="y",
+                showarrow=True,
+                arrowhead=2,
+                arrowsize=1.2,
+                arrowwidth=2.2,
+                arrowcolor=arrow_color,
+            )
+    
+    # Clearly positioned "Discard 50 µL" box right at the bottom below Row G
+    fig.add_annotation(
+        x=x_center + 1,
+        y=1,
+        text="<b>Discard 50 µL</b>",
+        showarrow=True,
+        arrowhead=1,
+        arrowsize=1.0,
+        arrowwidth=1.5,
+        arrowcolor=arrow_color,
+        ax=x_center,
+        ay=6.35,
+        font=dict(size=9, color=arrow_color),
+        bgcolor="rgba(255,255,255,0.9)",
+        bordercolor=arrow_color,
+        borderwidth=1,
+        borderpad=3,
+    )
+    # Clearly positioned "Transfer 50 µL" box right at the top above Row B
+    fig.add_annotation(
+        x=x_center+1,
+        y=6,
+        text="<b>Transfer 50 µL</b>",
+        showarrow=True,
+        arrowhead=1,
+        arrowsize=1.0,
+        arrowwidth=1.5,
+        arrowcolor=arrow_color,
+        ax=x_center+1,
+        ay=6.35,
+        font=dict(size=9, color=arrow_color),
+        bgcolor="rgba(255,255,255,0.9)",
+        bordercolor=arrow_color,
+        borderwidth=1,
+        borderpad=3,
+    )
+
+
+# Change label text size
+fig.update_traces(
+    textfont=dict(size=8)
+)
+
+fig.update_layout(
+    width=800,
+    height=540,
+    margin=dict(l=20, r=20, t=40, b=20)
+)
+
+fig.show()
+```
+{{< pagebreak >}}
+
+### Step 3.4: Add DMSO Vehicle Control (Vehicle Control) and transfer drugs to infected macrophages
+
+Some of our compounds use a $50\text{ mM}$ master stock (requiring a $1:250$ dilution that yields a $0.4\%$ DMSO working stock), so our DMSO vehicle control must match this maximum solvent concentration to prove that any observed toxicity is due to the drug rather than the DMSO (the vehicle).
+
+1. **Prepare DMSO Working Solution ($0.4\%$ DMSO in $500\ \mu\text{L}$ media):**
+   * Add **$2.0\ \mu\text{L}$** of $100\%$ DMSO to **$498\ \mu\text{L}$** of media.
+
+2. **Add to Plate and Normalize Volume (Column 2, Rows E–G):**
+   * Transfer **$50\ \mu\text{L}$** of this $0.4\%$ DMSO working solution directly into the designated DMSO control wells in **Column 2** (Rows E–G, which already contain $50\ \mu\text{L}$ of media).
+   * Mix gently by pipetting up and down.
+   * Aspirate and **discard $50\ \mu\text{L}$** so that these control wells finish with a uniform **$50\ \mu\text{L}$ final volume**, matching the rest of the assay plate without performing a full serial dilution.
+
+3. Using a multiwell-pipette, transfer all of the media containing the drugs at various concentrations to the plate containing the infected macrophages. All wells should now have 100 µl. 
+
+    _Change tips for each drug._ 
+
+4. Incubate the cells for 72 hours in 37 degree C incubator with CO<sub>2</sub>
+
+```{python}
+#| echo: false
+#| label: dmso-control
+#| fig-cap: "Set up DMSO vehicle control, to ensure our solvent concentration isn't too high."
+
+from itertools import product
+from plotly_plate import Plate
+import pandas as pd
+
+
+# 1. Define a professional, soft pastel color palette using hex codes
+COLORS = {
+    "blank": "#E0E0E0",  # Light gray
+    "edge": "#D1E7DD",   # Muted green for edge controls
+    "live": "#CFF4FC",   # Light blue
+    "dmso": "#B6D4FE",   # Slightly darker blue for DMSO distinction
+    "ampb": "#F8D7DA",   # Soft pink
+    "drug1": "#E2D9F3",  # Soft purple
+    "drug2": "#FFE5D0",  # Soft peach
+}
+
+well_dict = {}
+
+
+# 3. Controls (Column 2)
+for row in "BCD":
+    well_dict[f"{row}2"] = {"color": COLORS["live"], "text": "Live"}
+for row in "EFG":
+    well_dict[f"{row}2"] = {"color": COLORS["dmso"], "text": "DMSO"}
+
+# 4. Treatments (Columns 3 to 11) mapped cleanly using a data-driven approach
+treatments = [
+    (range(3, 6), COLORS["ampb"], "AmpB"),
+    (range(6, 9), COLORS["drug1"], "Drug1"),
+    (range(9, 12), COLORS["drug2"], "Drug2"),
+]
+
+for col_range, color, label in treatments:
+    for row, col in product("BCDEFG", col_range):
+        well_dict[f"{row}{col}"] = {"color": color, "text": label}
+
+# Generate and display the plot
+plate = Plate.from_dict(well_dict, n_rows=8, n_columns=12)
+fig = plate.plot()
+
+# Change label text size
+fig.update_traces(
+    textfont=dict(size=8)
+)
+
+# Optional: polish layout sizing so it fits neatly in a protocol page
+fig.update_layout(
+    width=800,
+    height=500,
+    margin=dict(l=20, r=20, t=40, b=20)
+)
+
+fig.show()
+```
+
+{{< pagebreak >}}
+
+### Step 4 – Read the result
+
+1. After 72 hours, transfer the plate to the plate reader. 
+
+2. Set up the plate reader to measure rows B-G (you don't need to read the edge wells)
+
+3. Set the fluorescence to **excitation $485\text{ nm}$ / emission $510\text{–}520\text{ nm}$**, reading from the bottom. 
+
+4. **Read the plate:** Measure the fluorescence, and save the results to your OneDrive. 
+
+5. Take the plate to the EVOS microscope, and take some representative images of the infected macrophages in each condition. 
+
+```{python}
+#| echo: false
+#| label: read-the-plate
+#| fig-cap: "Set up the plate reader to read rows B-G"
+
+from itertools import product
+from plotly_plate import Plate
+import pandas as pd
+
+
+# 1. Define a professional, soft pastel color palette using hex codes
+COLORS = {
+    "blank": "#E0E0E0",  # Light gray
+    "edge": "#D1E7DD",   # Muted green for edge controls
+    "live": "#CFF4FC",   # Light blue
+    "dmso": "#B6D4FE",   # Slightly darker blue for DMSO distinction
+    "ampb": "#F8D7DA",   # Soft pink
+    "drug1": "#E2D9F3",  # Soft purple
+    "drug2": "#FFE5D0",  # Soft peach
+}
+
+well_dict = {}
+
+# 2. Set up Plate Borders (Columns 1 & 12 as Blank, Rows A & H inner wells as Edge)
+for row in "BCDEFG":
+    well_dict[f"{row}1"] = {"color": COLORS["blank"], "text": "Blank"}
+    well_dict[f"{row}12"] = {"color": COLORS["blank"], "text": "Blank"}
+
+# 3. Controls (Column 2)
+for row in "BCD":
+    well_dict[f"{row}2"] = {"color": COLORS["live"], "text": "Live"}
+for row in "EFG":
+    well_dict[f"{row}2"] = {"color": COLORS["dmso"], "text": "DMSO"}
+
+# 4. Treatments (Columns 3 to 11) mapped cleanly using a data-driven approach
+treatments = [
+    (range(3, 6), COLORS["ampb"], "AmpB"),
+    (range(6, 9), COLORS["drug1"], "Drug1"),
+    (range(9, 12), COLORS["drug2"], "Drug2"),
+]
+
+for col_range, color, label in treatments:
+    for row, col in product("BCDEFG", col_range):
+        well_dict[f"{row}{col}"] = {"color": color, "text": label}
+
+# Generate and display the plot
+plate = Plate.from_dict(well_dict, n_rows=8, n_columns=12)
+fig = plate.plot()
+
+# Change label text size
+fig.update_traces(
+    textfont=dict(size=8)
+)
+
+# Optional: polish layout sizing so it fits neatly in a protocol page
+fig.update_layout(
+    width=800,
+    height=500,
+    margin=dict(l=20, r=20, t=40, b=20)
+)
+
+fig.show()
+```

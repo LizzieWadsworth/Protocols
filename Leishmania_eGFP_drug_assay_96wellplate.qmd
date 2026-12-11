@@ -187,15 +187,26 @@ fig.show()
 
 For row B, add $50\ \mu\text{L}$ of media containing **2x** the desired highest drug concentration ($200\ \mu\text{M}$). Ensure the concentration of DMSO is **at most $0.4\%$** (resulting in a final well concentration of $\le 0.1\%$ to $0.2\%$).
 
-#### Amphotericin B - positive control 
+#### Positive control - AmpB or miletfosine
+##### AmpB as a positive control 
 
-Amphotericin B is very potent, so to get a good serial dilution we are aiming for ~10 µM as the highest concentration. It is dissolved in sterile water without DMSO. 
+Amphotericin B is very potent, so to get a good serial dilution we are aiming for ~1 µM as the highest concentration. It is dissolved in sterile water without DMSO. 
 
-1. **Prepare Working Stock ($20.0\ \mu\text{M}$):**
-   * Add **$10.0\ \mu\text{L}$** of a $1\text{ mM}$ AmpB master stock to **$490\ \mu\text{L}$** of media ($0.2\%$ DMSO).
+1. **Prepare Working Stock ($2.0\ \mu\text{M}$):**
+   * Add **$3\ \mu\text{L}$** of the $250\ \mu\text{g/mL}$ ($270.5\ \mu\text{M}$) AmpB master stock to **$397\ \mu\text{L}$** of media 
 
-2. **Add to Row B ($10.0\ \mu\text{M}$ Top Well):**
-   * Transfer **$50\ \mu\text{L}$** of the $20.0\ \mu\text{M}$ working stock into the AmpB wells in **Row B** (Columns 3–5, already containing $50\ \mu\text{L}$ of media/cells). Mix gently by pipetting up and down.
+2. **Add to Row B ($1.0\ \mu\text{M}$ Top Well):**
+   * Transfer **$50\ \mu\text{L}$** of the $2.0\ \mu\text{M}$ working stock into the AmpB wells in **Row B** (Columns 3–5, already containing $50\ \mu\text{L}$ of media/cells) to achieve a final top concentration of **$1.0\ \mu\text{M}$**. Mix gently by pipetting up and down.
+
+##### Miltefosine as a positive control 
+
+Miltefosine is another common positive control. The IC50 is higher than for AmpB, so we can dilute to ~100 µM as the top concentration. It is also dissolved in sterile water without DMSO. Our stock is 10 mM. 
+
+1. **Prepare Working Stock ($200.0\ \mu\text{M}$):**
+   * Add **$8\ \mu\text{L}$** of the $10\ \text{mM}$ miltefosine stock to **$392\ \mu\text{L}$** of media 
+
+2. **Add to Row C ($100.0\ \mu\text{M}$ Top Well):**
+   * Transfer **$50\ \mu\text{L}$** of the $200.0\ \mu\text{M}$ working stock into the miltefosine wells in **Row B** (Columns 3–5, already containing $50\ \mu\text{L}$ of media/cells) to achieve a final top concentration of **$100.0\ \mu\text{M}$**. Mix gently by pipetting up and down.
 
 #### Test drugs 1 and 2
 
